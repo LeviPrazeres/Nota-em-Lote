@@ -17,6 +17,9 @@
 .app .btn:hover{background:#E3ECE6}
 .app .btn.verde{background:#1E6F5C;border-color:#1E6F5C;color:#fff}
 .app .btn.verde:hover{background:#2E8C74}
+/* convida a começar pelo download */
+.app .btn.chama{background:#FFCE34;border-color:#FFCE34;animation:chama 1.5s ease-in-out infinite}
+@keyframes chama{50%{box-shadow:0 0 0 6px #FFCE3455}}
 
 /* painel */
 .p-topo{display:flex;align-items:center;gap:18px;background:#16302B;color:#DCE8E3;padding:14px 16px}
@@ -193,4 +196,4 @@ body.sim-aberta{overflow:hidden}
   .danfe section{border-right:0;border-bottom:1px solid #ddd}
 }
 .nota .xml em{font-style:normal}
-@media (prefers-reduced-motion:reduce){.trilho i{animation:none;width:100%}}
+@media (prefers-reduced-motion:reduce){.trilho i{animation:none;width:100%}.app .btn.chama{animation:none}}

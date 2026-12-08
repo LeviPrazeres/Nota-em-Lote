@@ -33,45 +33,39 @@
         data: String(1 + Math.floor(i * 27 / Math.max(qtd - 1, 1))).padStart(2, "0") + "/11/2026",
         nome: um(tipo === "entrada" ? FORNECEDORES : CLIENTES),
         chave: "292611" + "99" + digitos(12) + "55001" + String(numero).padStart(9, "0") + digitos(10),
-        baixada: i < qtd - faltam,
+        baixada: false,
+        pendente: i >= qtd - faltam, // não vem no lote: fica para “Baixar faltantes”
       };
     });
   }
 
   // fluxo: "ok" | "sem" | "falha" | "nada"
   const fluxo = (estado, notas = []) => ({ estado, notas });
-  function empresa(nome, cnpj, regime, entrada, saida, plano) {
-    return { nome, cnpj, regime, entrada, saida, plano };
-  }
-  // plano = resultado que o download em lote entrega: [entradas, total, faltam] ou "sem"/"falha"
+  // p = o que o download entrega: [quantidade, valor total, XML que ficam pendentes] ou "sem"/"falha"
   function montar(tipo, p) {
     if (typeof p === "string") return fluxo(p);
     return fluxo("ok", gerarNotas(tipo, p[0], p[1], p[2] || 0));
   }
-  function cadastrada(nome, cnpj, regime, ent, sai) {
-    const e = montar("entrada", ent), s = montar("saida", sai);
-    return empresa(nome, cnpj, regime, e, s, { entrada: e, saida: s });
-  }
-  function importada(nome, cnpj, regime, ent, sai) {
-    const plano = { entrada: montar("entrada", ent), saida: montar("saida", sai) };
-    [...plano.entrada.notas, ...plano.saida.notas].forEach(n => n.baixada = false);
-    return empresa(nome, cnpj, regime, fluxo("nada"), fluxo("nada"), plano);
+  // toda empresa começa zerada: as planilhas só aparecem depois do download
+  function empresa(nome, cnpj, regime, ent, sai) {
+    return { nome, cnpj, regime, entrada: fluxo("nada"), saida: fluxo("nada"),
+      plano: { entrada: montar("entrada", ent), saida: montar("saida", sai) } };
   }
 
   const empresas = [
-    cadastrada("ALICERCE MATERIAIS DE CONSTRUCAO LTDA", "99.000.005/0001-81", "Lucro Presumido", [25, 134202.36], "sem"),
-    cadastrada("AUTO PECAS HORIZONTE LTDA", "99.000.003/0001-92", "Lucro Real", [29, 141240.76], [41, 96776.42]),
-    cadastrada("BOUTIQUE FLOR DE LIS LTDA", "99.000.006/0001-26", "MEI", "falha", "falha"),
-    cadastrada("DISTRIBUIDORA SERRA AZUL LTDA", "99.000.007/0001-70", "Lucro Real", [57, 482092.95], [63, 351553.87]),
-    cadastrada("FARMACIA BEM VIVER LTDA", "99.000.002/0001-48", "Lucro Presumido", [36, 90060.13], [22, 20529.51]),
-    cadastrada("MERCADINHO AURORA LTDA", "99.000.001/0001-01", "Simples Nacional", [48, 151048.26], [31, 37175.96, 6]),
-    cadastrada("PADARIA TRIGO DOURADO LTDA", "99.000.004/0001-37", "Simples Nacional", [18, 19401.55], [12, 6166]),
+    empresa("ALICERCE MATERIAIS DE CONSTRUCAO LTDA", "99.000.005/0001-81", "Lucro Presumido", [25, 134202.36], "sem"),
+    empresa("AUTO PECAS HORIZONTE LTDA", "99.000.003/0001-92", "Lucro Real", [29, 141240.76], [41, 96776.42]),
+    empresa("BOUTIQUE FLOR DE LIS LTDA", "99.000.006/0001-26", "MEI", "falha", "falha"),
+    empresa("DISTRIBUIDORA SERRA AZUL LTDA", "99.000.007/0001-70", "Lucro Real", [57, 482092.95], [63, 351553.87]),
+    empresa("FARMACIA BEM VIVER LTDA", "99.000.002/0001-48", "Lucro Presumido", [36, 90060.13], [22, 20529.51]),
+    empresa("MERCADINHO AURORA LTDA", "99.000.001/0001-01", "Simples Nacional", [48, 151048.26], [31, 37175.96, 6]),
+    empresa("PADARIA TRIGO DOURADO LTDA", "99.000.004/0001-37", "Simples Nacional", [18, 19401.55], [12, 6166]),
   ];
   const paraImportar = [
-    importada("CONSTRUTORA PEDRA FIRME LTDA", "99.000.101/0001-20", "Lucro Real", [21, 88410.2], [14, 132900]),
-    importada("PET SHOP AMIGO FIEL LTDA", "99.000.102/0001-74", "Simples Nacional", [16, 12880.45], [27, 18340.9]),
-    importada("OTICA OLHAR CLARO LTDA", "99.000.103/0001-19", "Simples Nacional", [9, 21750], [19, 33215.6]),
-    importada("PAPELARIA PONTO E VIRGULA LTDA", "99.000.104/0001-63", "MEI", [7, 3980.3], "sem"),
+    empresa("CONSTRUTORA PEDRA FIRME LTDA", "99.000.101/0001-20", "Lucro Real", [21, 88410.2], [14, 132900]),
+    empresa("PET SHOP AMIGO FIEL LTDA", "99.000.102/0001-74", "Simples Nacional", [16, 12880.45], [27, 18340.9]),
+    empresa("OTICA OLHAR CLARO LTDA", "99.000.103/0001-19", "Simples Nacional", [9, 21750], [19, 33215.6]),
+    empresa("PAPELARIA PONTO E VIRGULA LTDA", "99.000.104/0001-63", "MEI", [7, 3980.3], "sem"),
   ];
 
   // ---------- estado da tela ----------
@@ -141,7 +135,7 @@
         <div class="p-cab">
           <div><div class="olho">Competência 11/2026</div><div class="mes serif">Novembro de 2026</div></div>
           <div class="p-acoes">
-            <button type="button" class="btn" data-a="downloads">Downloads</button>
+            <button type="button" class="btn ${empresas.some(e => e.entrada.estado !== "nada") ? "" : "chama"}" data-a="downloads">Downloads</button>
             <button type="button" class="btn" data-a="importar">Importar empresas</button>
             <button type="button" class="btn verde" data-a="nova">+ Nova empresa</button>
           </div>
@@ -301,7 +295,7 @@
           fazer: () => {
             const novo = e.plano[tipo];
             e[tipo] = novo;
-            if (comNotas) novo.notas.forEach(n => n.baixada = true);
+            if (comNotas) novo.notas.forEach(n => n.baixada = n.baixada || !n.pendente);
           },
         });
       });
